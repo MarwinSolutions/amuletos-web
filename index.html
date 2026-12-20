@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegir mejora</title>
+<meta name="claude:search" content="Minijuego de cartas de mejora al estilo videojuego. Arriba hay varias cartas disponibles y abajo una mano de 3 huecos. Para coger una carta con la mano llena hay que devolver antes una propia. Fondo blanco, cartas con un círculo de color y un número.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#ffffff; --ink:#222; --line:#d8d8d8; --card:#2a2a2a; --slot:#f3f3f3;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#ffffff; --ink:#222; }
+}
+:root[data-theme="dark"]{ --bg:#ffffff; --ink:#222; }
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:36px;padding:32px 16px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;max-width:100%}
+.zone{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.divider{width:min(640px,90%);border-top:2px dashed var(--line)}
+.slot{width:110px;height:154px;border-radius:12px;background:var(--slot);border:2px dashed var(--line)}
+.slots{position:relative;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.slots .slot{display:flex;align-items:center;justify-content:center}
+.card{width:110px;height:154px;border-radius:12px;background:var(--card);border:0;padding:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;
+  box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.card:hover{transform:translateY(-6px)}
+.card:focus-visible{outline:3px solid #4a90e2;outline-offset:3px}
+.card.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.dot{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:700;color:#fff}
+.msg{min-height:24px;font-size:15px;color:#777;text-align:center}
+.card.hand{box-shadow:0 3px 10px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.card,.card.shake{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="zone">
+  <div class="row" id="pool" aria-label="Cartas disponibles"></div>
+</div>
+<div class="divider"></div>
+<div class="zone">
+  <div class="slots" id="hand" aria-label="Tu mano"></div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+var MAX = 3;
+var all = [
+  {n:1,c:"#e74c3c"},{n:2,c:"#e67e22"},{n:3,c:"#f1c40f"},
+  {n:4,c:"#2ecc71"},{n:5,c:"#1abc9c"}
+];
+var pool = all.slice();
+var hand = [];
+var msgEl = document.getElementById("msg");
+
+function makeCard(card, isHand){
+  var b = document.createElement("button");
+  b.className = "card" + (isHand ? " hand" : "");
+  b.setAttribute("aria-label", (isHand ? "Quitar carta " : "Coger carta ") + card.n);
+  var d = document.createElement("div");
+  d.className = "dot";
+  d.style.background = card.c;
+  d.textContent = card.n;
+  b.appendChild(d);
+  b.onclick = function(){ isHand ? drop(card) : take(card, b); };
+  return b;
+}
+
+function take(card, el){
+  if(hand.length >= MAX){
+    el.classList.add("shake");
+    setTimeout(function(){ el.classList.remove("shake"); }, 300);
+    msgEl.textContent = "Mano llena: quita primero una de tus cartas.";
+    return;
+  }
+  pool = pool.filter(function(c){ return c !== card; });
+  hand.push(card);
+  msgEl.textContent = "";
+  render();
+}
+
+function drop(card){
+  hand = hand.filter(function(c){ return c !== card; });
+  pool.push(card);
+  pool.sort(function(a,b){ return a.n - b.n; });
+  msgEl.textContent = "";
+  render();
+}
+
+function render(){
+  var p = document.getElementById("pool");
+  var h = document.getElementById("hand");
+  p.innerHTML = ""; h.innerHTML = "";
+  pool.forEach(function(c){ p.appendChild(makeCard(c, false)); });
+  for(var i = 0; i < MAX; i++){
+    var s = document.createElement("div");
+    s.className = "slot";
+    if(hand[i]){ s.style.border = "0"; s.style.background = "none"; s.appendChild(makeCard(hand[i], true)); }
+    h.appendChild(s);
+  }
+}
+render();
+</script>
+</body>
+</html>
